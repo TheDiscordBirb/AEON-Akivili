@@ -12,10 +12,10 @@ import { databaseManager } from "../structures/database";
 import { JoinRequestButtonArg } from "../types/event";
 import { Logger } from "../logger";
 import { NetworkJoinOptions } from "../types/command";
-import { rebuildNetworkInfoEmbeds } from "../utils/rebuild-comps";
 import { clients } from "../structures/client";
 import { ErrorNames } from "../types/error-handler";
 import { ulid } from "ulid";
+import { ButtonIds } from "../types/buttons";
 
 const logger = new Logger('JoinHandler');
 
@@ -34,12 +34,12 @@ class JoinHandler {
         const requestActionRow = new ActionRowBuilder<ButtonBuilder>();
 
         const acceptButton = new ButtonBuilder()
-            .setCustomId(`${JoinRequestButtonArg.ACCEPT_REQUEST} ${data.guild.id} ${data.channel.id} ${data.type}`)
+            .setCustomId(`${ButtonIds.JOIN_NETWORK} ${JoinRequestButtonArg.ACCEPT_REQUEST} ${data.guild.id} ${data.channel.id} ${data.type}`)
             .setStyle(ButtonStyle.Success)
             .setLabel('Accept')
         
         const rejectButton = new ButtonBuilder()
-            .setCustomId(`${JoinRequestButtonArg.REJECT_REQUEST} ${data.guild.id} ${data.channel.id} ${data.type}`)
+            .setCustomId(`${ButtonIds.JOIN_NETWORK} ${JoinRequestButtonArg.REJECT_REQUEST} ${data.guild.id} ${data.channel.id} ${data.type}`)
             .setStyle(ButtonStyle.Danger)
             .setLabel('Reject')
         

@@ -19,6 +19,7 @@ import { ErrorNames, InteractionTypes } from '../../types/error-handler';
 import { BroadcastRecord } from '../../types/database'
 import { clients, ExtendedClient } from '../../structures/client';
 import { ulid } from 'ulid';
+import { config } from '../../const';
 
 const logger = new Logger('ConfigureCmd');
 
@@ -40,7 +41,7 @@ export const configureChecks = async (options: RunOptions) => {
     const broadcasts = await databaseManager.getBroadcasts();
     const guildBroadcasts = broadcasts.filter((b) => b.guildId === options.interaction.guildId);
     if(!guildBroadcasts.length) throw new Error(ErrorNames.NO_PREVIOUS_BROADCASTS);
-    const client = clients.find((c) => c.user?.id === guildBroadcasts[0].serviceClientId);
+    const client = clients.find((c) => c.user?.id === options.interaction.client.user.id);
     if(!client) throw new Error(ErrorNames.NO_CLIENT_IN_CACHE);
     const guild = client.guilds.cache.get(guildBroadcasts[0].guildId);
     if(!guild) throw new Error(ErrorNames.NO_GUILD);
@@ -91,12 +92,15 @@ export const configureCommand = async (
                 name: `Aeon ${guildBroadcast.channelType}`, 
                 avatar: clientUser.displayAvatarURL()
             });
-            await databaseManager.saveBroadcast({
+            const broadcastRecord = {
                 ...guildBroadcast,
                 broadcastUid: ulid(),
                 webhookId: newWebhook.id,
-            }, newWebhook
-            );
+                serviceClientId: options.interaction.client.user.id
+            }
+            await databaseManager.saveBroadcast(broadcastRecord, newWebhook);
+            await databaseManager.cacheBroadcast(broadcastRecord);
+            config.activeWebhooks.push(newWebhook);
             await databaseManager.deleteBroadcastByWebhookId(guildBroadcast.webhookId);
             const button = new ButtonBuilder()
                 .setStyle(ButtonStyle.Link)

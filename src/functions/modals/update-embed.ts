@@ -11,7 +11,7 @@ export const updateEmbedModal = async (interaction: ModalSubmitInteraction<Cache
     if(!interaction.message) throw new Error(ErrorNames.NO_MESSAGE);
     let newEmbeds: EmbedBuilder[] = []
     try {
-        const removeInput = interaction.fields.getTextInputValue(ModalInputIds.EMBED_REMOVE_SERVER + "a");
+        const removeInput = interaction.fields.getTextInputValue(ModalInputIds.EMBED_REMOVE_SERVER);
         newEmbeds = await rebuildNetworkInfoEmbeds(interaction.message, undefined, `https://discord.gg/${removeInput}`, true);
     } catch(e) {
         try {
@@ -23,7 +23,7 @@ export const updateEmbedModal = async (interaction: ModalSubmitInteraction<Cache
         }
     }
     const ogInteraction = config.cachedInteractions.find((i) => i.user.id === interaction.user.id);
-    if(!ogInteraction) throw new Error(ErrorNames.NO_USER);
+    if(!ogInteraction) throw new Error(ErrorNames.NO_MESSAGE);
     const newMessage = await ogInteraction.editReply({embeds: newEmbeds});
     await saveEmbed(newMessage);
     await interaction.deferUpdate();

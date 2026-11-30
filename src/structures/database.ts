@@ -154,6 +154,12 @@ class DatabaseManager {
         this._broadcastCache.splice(this._broadcastCache.findIndex((b) => b.broadcastUid === broadcastRecord.broadcastUid), 1, broadcastRecord)
     }
 
+    public async cacheBroadcast(broadcast: BroadcastRecord) {
+        if(!this._broadcastCache.includes(broadcast)) {
+            this._broadcastCache.push(broadcast);
+        }
+    }
+
     public async getBroadcasts(): Promise<BroadcastRecord[]> {
         if(this._broadcastCache.length) return this._broadcastCache;
         const db = await this.db();

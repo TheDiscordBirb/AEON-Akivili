@@ -38,7 +38,8 @@ export default new Event("clientReady", async (client: Client) => {
     const infoOrBanshareBroadcastGuilds : Guild[] = [];
     const textWebhooks : Webhook[] = [];
     for await (const oauthGuild of guilds) {
-        const guild = client.guilds.cache.get(oauthGuild[0]);
+        const guild = await client.guilds.fetch(oauthGuild[0]);
+        await guild.channels.fetch();
         if (!guild) continue;
         let webhooks: Collection<string, Webhook<WebhookType.Incoming | WebhookType.ChannelFollower>>;
         try {
@@ -69,7 +70,6 @@ export default new Event("clientReady", async (client: Client) => {
             }
         }
         guildCount++;
-        let networkServer = false;
         logger.info(`Trying to load guild "${guild.name}" (id: ${guild.id})`, clientId);
         webhooks.map(async (webhook) => {
             try {
@@ -91,13 +91,8 @@ export default new Event("clientReady", async (client: Client) => {
                     await (channel as GuildTextBasedChannel).messages.fetch();
                 }
                 if(config.nonChatWebhooksTypes.includes(broadcast.channelType)) return;
-                if(!networkServer) {                
-                    logger.info(`Loaded guild "${guild.name}" (id: ${guild.id}).`, clientId);
-                    logger.info(`Fetched ${webhooks.size} webhooks and ${guild.memberCount} members.`, clientId);
-                }
                 const aeonChannel = await guild.channels.fetch(webhook.channelId);
                 if(!aeonChannel) return;
-                networkServer = true;
                 textWebhooks.push(webhook);
                 const timeStart = Date.now();
                 const loadedMessages = await (aeonChannel as GuildTextBasedChannel).messages.fetch({
@@ -108,7 +103,9 @@ export default new Event("clientReady", async (client: Client) => {
             catch (error) {
                 logger.error(`There was an error fetching messages: `, error as Error, clientId);
             }
-        })
+        })              
+        logger.info(`Loaded guild "${guild.name}" (id: ${guild.id}).`, clientId);
+        logger.info(`Fetched ${webhooks.size} webhooks and ${guild.memberCount} members.`, clientId);
         if(config.cleanDbMode && guildChatBroadcasts.length) {
             guildChatBroadcasts.forEach(async (broadcast) => {
                 if(!webhooks.find((webhook) => webhook.id === broadcast.webhookId)) {
@@ -127,7 +124,7 @@ export default new Event("clientReady", async (client: Client) => {
     await botsReady();
     await Promise.all(textWebhooks.map(async (webhook) => {
         try {
-            await (webhook.channel as BaseGuildTextChannel).send({content: `\`\`\`${client.user?.username} is now online.\`\`\``});
+            //await (webhook.channel as BaseGuildTextChannel).send({content: `\`\`\`${client.user?.username} is now online.\`\`\``});
         } catch(e) {
             logger.warn((e as Error).message, undefined ,clientId);
             return;

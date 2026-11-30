@@ -8,6 +8,7 @@ export interface ErrorData {
 }
 
 export enum InteractionTypes {
+    SYNC = "sync",
     UPDATE_EMBED = "update-embed",
     BACKUP_EMBED = "backup-embed",
     STOP = "stop",

@@ -441,7 +441,7 @@ const createWebhookMessages = async (
     nameSuffix = `${activityIcon ? ` ${activityIcon}` : ""}${nameSuffix}`;
     
     const matchingBroadcastRecords = broadcastRecords.filter((broadcastRecord) => broadcastRecord.channelType === webhookChannelType);
-    const webhookMessages = await Promise.all(matchingBroadcastRecords.map(async (broadcastRecord) => {
+    const webhookMessages = await Promise.allSettled(matchingBroadcastRecords.map(async (broadcastRecord) => {
         let sendOptions;
         if (!interaction.guild) {
             await Promise.reject(ErrorNames.NO_GUILD);
@@ -561,6 +561,7 @@ const createWebhookMessages = async (
 
         const webhook = config.activeWebhooks.find((webhook) => webhook.id === broadcastRecord.webhookId);
         if(!webhook) {
+            logger.error("Unkown webhook", new Error(ErrorNames.NO_WEBHOOK), interaction.client.user.id);
             return;
         }
 
@@ -609,20 +610,22 @@ const createWebhookMessages = async (
 
     const uid = ulid();
     let sentMessage: { MessagesRecord: MessagesRecord, notify: boolean } | undefined;
-    await Promise.all(webhookMessages.map(async (webhookMessage) => {
-        if (!webhookMessage) throw new Error(ErrorNames.DID_NOT_SEND_MESSAGE);
-
-        const messageOrigin = webhookMessage.guildId === interaction.guildId;
+    await Promise.allSettled(webhookMessages.map(async (webhookMessage) => {
+        if (webhookMessage.status === "rejected") throw new Error(ErrorNames.DID_NOT_SEND_MESSAGE);
+        if(!webhookMessage.value) throw new Error(ErrorNames.DID_NOT_SEND_MESSAGE);
+        
+        const messageOrigin = webhookMessage.value.guildId === interaction.guildId;
         let message;
         for(const client of clients) {
-            const broadcast = await databaseManager.getBroadcastByWebhookId(webhookMessage.webhook.id);
+            const broadcast = await databaseManager.getBroadcastByWebhookId(webhookMessage.value.webhook.id);
             if(!broadcast) {
                 await Promise.reject(ErrorNames.NO_BROADCAST_IN_DB);
                 return;
             }
+            console.log(broadcast);
             if(broadcast.serviceClientId === client.user?.id) {
                 const webhook = await client.fetchWebhook(broadcast.webhookId);
-                message = await webhook.send(webhookMessage.messageData);
+                message = await webhook.send(webhookMessage.value.messageData);
             }
         }
 
@@ -634,9 +637,9 @@ const createWebhookMessages = async (
         const messageData = {
             channelId: message.channelId,
             discordMessageId: message.id,
-            guildId: webhookMessage.guildId,
+            guildId: webhookMessage.value.guildId,
             timestamp: interaction.createdAt.getTime(),
-            userId: webhookMessage.userId,
+            userId: webhookMessage.value.userId,
             messageUid: uid,
             username: interaction.guild?.members.cache.find((member) => member.id === interaction.author.id)?.nickname ?? interaction.author.displayName,
             messageOrigin
