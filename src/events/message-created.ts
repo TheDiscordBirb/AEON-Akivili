@@ -622,7 +622,6 @@ const createWebhookMessages = async (
                 await Promise.reject(ErrorNames.NO_BROADCAST_IN_DB);
                 return;
             }
-            console.log(broadcast);
             if(broadcast.serviceClientId === client.user?.id) {
                 const webhook = await client.fetchWebhook(broadcast.webhookId);
                 message = await webhook.send(webhookMessage.value.messageData);

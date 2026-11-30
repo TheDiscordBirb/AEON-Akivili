@@ -11,10 +11,8 @@ import { errorHandler } from "../../structures/error-handler";
 import { ErrorNames, InteractionTypes } from "../../types/error-handler";
 import { JoinRequestButtonArg } from "../../types/event";
 import { joinHandler } from "../join-handler";
-import { logger } from "../../events/buttons";
 
 export const joinNetworkButtons = async (interaction: ButtonInteraction<CacheType>) => {
-    console.log("test")
     await interaction.deferUpdate();
     const customIdArgs = interaction.customId.split(" ")
     customIdArgs.splice(0, 1);

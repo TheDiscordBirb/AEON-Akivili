@@ -26,7 +26,6 @@ export default new Event("interactionCreate", async (interaction) => {
     if (!buttonCustomId) throw new Error(ErrorNames.NO_BUTTON_ID);
     if (!interaction.channel) throw new Error(ErrorNames.NO_CHANNEL);
 
-    console.log(buttonCustomId.split(/ /));
     switch(buttonCustomId.split(/ /)[0]) {
         case ButtonIds.BANSHARE: {
             const guildMember = await interaction.guild?.members.fetch(interaction.user.id);
